@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import type { LineType } from "@/app/api/script/route";
 
 export interface SearchResult {
   line_id: number;
@@ -10,7 +11,9 @@ export interface SearchResult {
   num_votes: number | null;
   imdb_link: string | null;
   air_date: string | null;
-  speaker: string;
+  line_type: LineType;
+  /** Null for setting and direction lines; always set for dialogue. */
+  speaker: string | null;
   matched_dialogue: string;
   full_dialogue: string;
   rank: number;
@@ -52,6 +55,7 @@ const baseSelectSql = `
       r.num_votes,
       r.link AS imdb_link,
       c.date AS air_date,
+      sl.line_type,
       sl.speaker,
       sl.dialogue AS full_dialogue,
       snippet(scriptline_fts, 1, '<mark>', '</mark>', '...', 16) AS matched_dialogue,

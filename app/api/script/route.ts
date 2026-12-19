@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 
+export type LineType = "dialogue" | "setting" | "direction";
+
 export interface ScriptLine {
   id: number;
-  speaker: string;
+  line_type: LineType;
+  /** Null for setting and direction lines; always set for dialogue. */
+  speaker: string | null;
   dialogue: string;
 }
 
@@ -63,7 +67,7 @@ const actorsQuery = db.prepare(`
 `);
 
 const scriptLinesQuery = db.prepare(`
-  SELECT id, speaker, dialogue
+  SELECT id, line_type, speaker, dialogue
   FROM scriptline
   WHERE episode_id = :episode_id
   ORDER BY id ASC;
