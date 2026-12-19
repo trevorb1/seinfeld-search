@@ -30,6 +30,13 @@ const HINTS = [
   '"Marine biologist"',
 ];
 
+/** Heading shown above a line: the speaker, or the line type when nobody is speaking. */
+function getLineLabel({ line_type, speaker }: Pick<ScriptLine, "line_type" | "speaker">): string {
+  if (line_type === "setting") return "Setting";
+  if (line_type === "direction") return "Direction";
+  return speaker ?? "";
+}
+
 /**
  * Safely renders dialogue snippets containing SQLite FTS `<mark>` tags.
  * Avoids dangerouslySetInnerHTML completely by splitting on the tag boundaries
@@ -970,13 +977,16 @@ function SearchResultsView({
               {/* Speaker + Dialogue */}
               <div className="flex gap-3 items-start">
                 <span
-                  className="text-xs pt-0.5 shrink-0 tracking-wider uppercase font-semibold"
+                  className={`text-xs pt-0.5 shrink-0 tracking-wider uppercase font-semibold ${
+                    result.line_type !== "dialogue" ? "italic opacity-80" : ""
+                  }`}
                   style={{
                     fontFamily: "'DM Mono', monospace",
-                    color: "var(--accent)",
+                    color:
+                      result.line_type !== "dialogue" ? "var(--muted-foreground)" : "var(--accent)",
                   }}
                 >
-                  {result.speaker}
+                  {getLineLabel(result)}
                 </span>
                 <p
                   className="text-base leading-relaxed flex-1"
@@ -1299,7 +1309,7 @@ function ScriptView({
     ? lines.filter(
         (l) =>
           l.dialogue.toLowerCase().includes(filterText.toLowerCase()) ||
-          l.speaker.toLowerCase().includes(filterText.toLowerCase())
+          getLineLabel(l).toLowerCase().includes(filterText.toLowerCase())
       )
     : lines;
 
@@ -1561,10 +1571,7 @@ function ScriptView({
           >
             {filteredLines.map((line) => {
               const isTarget = line.id === targetLineId;
-              const isSceneSetting =
-                line.speaker.startsWith("[") ||
-                line.dialogue.startsWith("[Setting") ||
-                line.dialogue.startsWith("(Scene");
+              const isSceneSetting = line.line_type !== "dialogue";
 
               return (
                 <div
@@ -1588,7 +1595,7 @@ function ScriptView({
                         color: isSceneSetting ? "var(--muted-foreground)" : "var(--accent)",
                       }}
                     >
-                      {line.speaker}
+                      {getLineLabel(line)}
                     </span>
                     <span
                       className="text-[11px]"
